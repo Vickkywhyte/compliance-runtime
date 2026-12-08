@@ -22,6 +22,24 @@ Newest-first order.
   documented in docs/security.md. Project does not publish
   packages or build sdists.
 
+## Challenge hardening (post-v1.0.0)
+**2026-12-08 — In progress**
+
+Improvements in response to Drawerrr challenge-organizer feedback and
+detailed technical review on LinkedIn. Core design unchanged: no LLM in
+the decision path, and the core runtime stays authorize-only (ADR-013).
+
+- **Provenance:** tagged `challenge-submission-2026-11-15` (the state
+  filed by the deadline) and `v1.0.0` (reviewed baseline), so future
+  check-ins are unambiguous about which version is assessed.
+- **Demos:** added `scripts/demo_held_then_approved.py` (full
+  human-in-the-loop path: held → approved → authorized, with the signed
+  chain verified) and `scripts/demo_before_after.py` (same rogue refund
+  with and without the runtime, showing EUR 1,200 prevented). Wired as
+  `make demo-approval` and `make demo-before-after`; both guarded by
+  `tests/test_demo_scripts.py`.
+- **README:** added a "See it work" section with both demo transcripts.
+
 ## Phase 11 — Documentation + launch
 **2026-10-16 — Completed**
 

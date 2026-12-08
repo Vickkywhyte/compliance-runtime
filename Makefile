@@ -77,6 +77,12 @@ demo: ## Run the end-to-end demo (Phase 9)
 demo-noserve: ## Run the demo without the dashboard hint
 	$(PYTHON) scripts/09_demo.py --reset --no-serve 2>&1 | grep -v '^{'
 
+demo-approval: ## Held-then-approved demo (human-in-the-loop, end to end)
+	$(PYTHON) scripts/demo_held_then_approved.py 2>&1 | grep -v '^{'
+
+demo-before-after: ## Same rogue refund, with and without the runtime
+	$(PYTHON) scripts/demo_before_after.py 2>&1 | grep -v '^{'
+
 dossier-selftest: ## Phase 9 dossier self-test
 	$(PYTHON) scripts/09_dossier_selftest.py
 

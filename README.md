@@ -293,6 +293,58 @@ make docker-build
 make docker-up          # dashboard on 8501, API on 8000
 ```
 
+## See it work
+
+Two self-contained demos run against a temporary database and key directory, so
+they are safe to run from a fresh clone and leave no state behind.
+
+### Held, then approved (human in the loop, end to end)
+
+```bash
+make demo-approval      # scripts/demo_held_then_approved.py
+```
+
+```
+STEP 1  Agent requests a high-stakes refund (EUR 1,200)
+  disposition:          require_approval
+  reason:               Refunds over €500 require compliance sign-off
+  approval request:     01M9AN06S7GZE13BMBNE0JV0XG
+  -> action is HELD. The agent cannot proceed.
+
+STEP 2  Compliance officer jane.doe reviews and approves
+  decision:             approve
+  request state:        approved
+  -> action is APPROVED. The agent may now proceed.
+
+STEP 3  Evidence trail (signed + hash-chained)
+  require_approval:     action 01M9AN06S6Z2  hash 36fb76ade527...
+  chain integrity:      True
+  signatures valid:     True
+
+PASS: held, approved, and the evidence chain verifies offline.
+```
+
+### Before and after (the rogue refund, with and without the runtime)
+
+```bash
+make demo-before-after  # scripts/demo_before_after.py
+```
+
+```
+WITHOUT the runtime (agent calls the refund API directly)
+  outcome:              EUR 1,200 refunded, no record of who authorized it
+  net loss:             EUR 1,200
+
+WITH the runtime (same call, evaluated before execution)
+  disposition:          deny
+  matched rule:         fraud_flagged_account
+  the payment API is never called
+  signed record:        deny (hash 5f5408cbb2a5..., verifies=True)
+  net loss:             EUR 0
+
+PASS: the safeguard prevented EUR 1,200 in loss and left a verifiable record.
+```
+
 ## Project layout
 
 ```

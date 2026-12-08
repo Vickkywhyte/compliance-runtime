@@ -39,6 +39,11 @@ the decision path, and the core runtime stays authorize-only (ADR-013).
   `make demo-approval` and `make demo-before-after`; both guarded by
   `tests/test_demo_scripts.py`.
 - **README:** added a "See it work" section with both demo transcripts.
+- **Attack cases** (`tests/security/test_attack_cases.py`): a replayed
+  approval cannot re-authorize (terminal state rejects it), an expired
+  approval cannot be resurrected (auto-denies, cannot be decided after
+  TTL), and edited arguments break the parameters_hash binding so an edit
+  after the decision cannot pass as the authorized arguments.
 
 ## Phase 11 — Documentation + launch
 **2026-10-16 — Completed**

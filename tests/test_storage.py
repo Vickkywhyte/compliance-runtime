@@ -55,7 +55,9 @@ def test_migration_is_idempotent() -> None:
     before = conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0]
     apply_migrations(conn)
     after = conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0]
-    assert before == after == 1
+    # Idempotent: re-running applies nothing new. Count tracks migration files
+    # (001_initial, 002_policy_hash).
+    assert before == after == 2
 
 
 def test_migration_creates_triggers() -> None:
@@ -89,6 +91,7 @@ def test_action_records_table_has_correct_columns() -> None:
         "session_id",
         "action",
         "parameters_hash",
+        "policy_hash",
         "timestamp",
         "previous_hash",
         "current_hash",

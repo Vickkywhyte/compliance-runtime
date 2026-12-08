@@ -26,7 +26,9 @@ class RuntimeConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: str = "0.1.0"
-    default_disposition: Disposition = "allow_with_flag"
+    # Fail closed on no match: an unrecognised action is denied, not
+    # allowed-with-flag (ADR-020).
+    default_disposition: Disposition = "deny"
     evidence_store_path: str = "data/runtime.db"
     keys_dir: str = "~/.compliance-runtime/keys"
     log_level: LogLevel = "INFO"
@@ -102,7 +104,7 @@ def _self_test() -> None:
         approvals=ApprovalsConfig(),
         evidence=EvidenceConfig(),
     )
-    assert app.runtime.default_disposition == "allow_with_flag"
+    assert app.runtime.default_disposition == "deny"
     assert app.http.port == 8000
 
     try:

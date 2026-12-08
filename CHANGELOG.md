@@ -22,6 +22,59 @@ Newest-first order.
   documented in docs/security.md. Project does not publish
   packages or build sdists.
 
+## Challenge hardening (post-v1.0.0)
+**2026-12-08 — In progress**
+
+Improvements in response to Drawerrr challenge-organizer feedback and
+detailed technical review on LinkedIn. Core design unchanged: no LLM in
+the decision path, and the core runtime stays authorize-only (ADR-013).
+
+- **Provenance:** tagged `challenge-submission-2026-11-15` (the state
+  filed by the deadline) and `v1.0.0` (reviewed baseline), so future
+  check-ins are unambiguous about which version is assessed.
+- **Demos:** added `scripts/demo_held_then_approved.py` (full
+  human-in-the-loop path: held → approved → authorized, with the signed
+  chain verified) and `scripts/demo_before_after.py` (same rogue refund
+  with and without the runtime, showing EUR 1,200 prevented). Wired as
+  `make demo-approval` and `make demo-before-after`; both guarded by
+  `tests/test_demo_scripts.py`.
+- **README:** added a "See it work" section with both demo transcripts.
+- **Attack cases** (`tests/security/test_attack_cases.py`): a replayed
+  approval cannot re-authorize (terminal state rejects it), an expired
+  approval cannot be resurrected (auto-denies, cannot be decided after
+  TTL), and edited arguments break the parameters_hash binding so an edit
+  after the decision cannot pass as the authorized arguments.
+- **Policy hash in the signed record (ADR-019):** `ActionRecord` now carries
+  `policy_hash`, the full SHA-256 content hash of the policy set, inside the
+  hashed and Ed25519-signed payload. One record proves both the decision and
+  the exact policy it was decided under, with no join to replay it. Added via
+  migration `002_policy_hash.sql`; the offline verifier covers it unchanged.
+  Specs updated (05_DATA_SPEC, ADR-019). New tests in
+  `tests/test_policy_hash_binding.py`.
+- **Fail closed by default (ADR-020):** the no-match default disposition is
+  now `deny` instead of `allow_with_flag`, in `configs/runtime.yaml`, the
+  `AppConfig` default, and the engine. A new or mislabelled tool is stopped,
+  not flagged-through. Rules may still choose `allow_with_flag` explicitly.
+  Documented in docs/security.md and ADR-020.
+- **Enforcement evolution (ADR-021/022/023), additive and opt-in:** new
+  `compliance_runtime.enforcement` package. The core runtime still only
+  authorizes (ADR-013) and no LLM is added.
+  - `EnforcementGateway` + `SandboxedExecutor` (ADR-021): the gateway is the
+    single path to the tool, so a denied or un-approved action never reaches
+    the executor. `release()` re-checks the policy hash since the grant, so a
+    stale approval cannot execute after the authority changed. Demo:
+    `scripts/demo_enforced.py` (`make demo-enforced`).
+  - `ContextResolver` / `DictContextResolver` (ADR-022): the gateway can judge
+    on facts fetched from a trusted source instead of caller-supplied context.
+  - `reconcile` + `ReceiverRecord` (ADR-023, reference): joins a decision with
+    the receiver's record by correlation_id and classifies coherent / violation
+    / unproven (silence is unproven, never success).
+  - Tests: `tests/test_enforcement_gateway.py`, `tests/test_reconcile.py`.
+    Added `RuntimePipeline.current_policy_hash` and `PolicyEngine.policy_hash`.
+- **Security:** bumped the transitive pin `opentelemetry-api` 1.45.1 → 1.45.2
+  in `requirements.lock` to clear CVE-2026-126360 (flagged by `pip-audit` in
+  CI). Targeted single-version bump; no other pins changed.
+
 ## Phase 11 — Documentation + launch
 **2026-10-16 — Completed**
 

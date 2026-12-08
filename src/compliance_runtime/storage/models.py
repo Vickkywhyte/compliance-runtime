@@ -110,6 +110,11 @@ class ActionRecord(BaseModel):
     session_id: str
     action: str
     parameters_hash: str
+    # SHA-256 content hash of the policy set active at decision time. Part of
+    # the signed, hash-chained payload (ADR-019), so one record proves the
+    # decision and the exact policy it was decided under with no join. Always
+    # set by the recorder; defaults to "" only for hand-built test records.
+    policy_hash: str = ""
     timestamp: datetime
 
     previous_hash: str

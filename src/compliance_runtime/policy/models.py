@@ -82,6 +82,9 @@ class EvaluationResult(BaseModel):
     reason: str
     evidence: dict[str, Any]
     policy_version: str
+    # Full SHA-256 content hash of the policy set (the engine sets this from
+    # PolicySet.content_hash). Carried into the signed action record (ADR-019).
+    policy_hash: str = ""
     evaluated_at: datetime
     evaluation_duration_ms: int
     # Enforcement of the matched rule (role/severity/ttl for approvals);

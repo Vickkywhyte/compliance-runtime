@@ -480,6 +480,171 @@ calls.
 
 ---
 
+## ADR-019 — Policy content hash in the signed action record
+
+**Status:** Locked
+
+**Context:** Through ADR-004 the signed action record bound the policy
+only by reference: it stored `evaluation_id`, and the policy version and
+hash lived on the linked `policy_evaluations` row. Replaying a decision
+therefore needed a join, and that row is not itself in the signed
+payload. Technical reviewers of the challenge submission pressed on this:
+one self-contained signed object that proves both the decision and the
+policy it was decided under is stronger than a signed reference into a
+separate table.
+
+**Decision:** Add `policy_hash` — the full SHA-256 content hash of the
+policy set (`PolicySet.content_hash`) — to `ActionRecord`, inside the
+hashed and Ed25519-signed payload. The engine carries it on
+`EvaluationResult`, and the recorder always populates it. Added to the
+schema by migration `002_policy_hash.sql`.
+
+**Consequences:**
+- ✅ One record proves the decision and the exact policy, no join to replay
+- ✅ The offline verifier covers `policy_hash` with no code change
+  (it hashes `model_dump()` minus the chain fields)
+- ✅ Deterministic and LLM-free: does not touch ADR-013
+- ✅ Does not change the authorize-only stance of the core runtime
+- ⚠️ The hashed payload changed: a chain written before this version
+  verifies under the old field set only. `runtime_version`, already on
+  every record, distinguishes pre- and post-019 records.
+
+**Alternatives:**
+- Keep the by-reference binding (rejected: needs a join; weaker as a
+  single-object proof)
+- Rely on the 8-char hash prefix already embedded in `policy_version`
+  (rejected: not the full digest, and not an explicit, verifiable field)
+
+---
+
+## ADR-020 — Fail closed when no rule matches
+
+**Status:** Locked
+
+**Context:** The no-match default was `allow_with_flag`, so an action
+with no matching rule was allowed and merely tagged. Challenge reviewers
+and the organizer's "closed by default" lesson both flagged this: a new,
+renamed, or mislabelled tool should be stopped, not let through with a
+flag, especially for money. This does not revisit ADR-006 (the four
+dispositions are unchanged); it changes which one is the default.
+
+**Decision:** The no-match default is now `deny` (fail closed), set in
+`configs/runtime.yaml`, the `AppConfig` model default, and the engine's
+`_DEFAULT_DISPOSITION`. Rules may still choose `allow_with_flag`
+explicitly; only the fallback for an unrecognised action changed.
+
+**Consequences:**
+- ✅ An unrecognised or mislabelled action is stopped, not flagged-through
+- ✅ Safer posture for financial actions out of the box
+- ✅ Known actions are unaffected (they match their explicit rules)
+- ⚠️ Operators who want permissive behavior must now add an explicit
+  catch-all `allow`/`allow_with_flag` rule, which is intentional
+
+**Alternatives:**
+- `require_approval` as the default (rejected: an unknown action has no
+  assignee role/severity/TTL to route an approval; `deny` is the clean
+  fail-closed outcome. Known high-stakes actions already hold via rules.)
+
+---
+
+## ADR-021 — Optional enforcement gateway
+
+**Status:** Locked
+
+**Context:** The core runtime only authorizes (ADR-013): it returns a
+verdict and trusts the agent to obey it. If the agent can reach the tool
+another way, a `deny` is advisory. Challenge reviewers (and the
+organizer's "checks outside the agent" / "last step simulated" lessons)
+pressed for the runtime to be the chokepoint that actually binds the
+decision.
+
+**Decision:** Add an optional `EnforcementGateway`
+(`src/compliance_runtime/enforcement/`) that composes the authorize-only
+runtime with an `Executor`. The agent is handed the gateway, not the
+tool, so the only route to the executor is through a runtime decision: a
+denied or un-approved action never reaches it. A `SandboxedExecutor`
+records each executed call so a demo or test can prove the block held
+(the ledger stays empty for a denied action). `release()` executes a held
+action after approval only if the policy set is unchanged since the grant
+(re-binding to the policy hash from ADR-019), closing the
+revoke-between-approval-and-release gap.
+
+This is additive. The core runtime is unchanged and still only
+authorizes; the gateway is a separate, optional layer. Nothing in it
+calls an LLM, so ADR-013 holds. It is not an agent framework (ADR-018):
+it is a single tool chokepoint.
+
+**Consequences:**
+- ✅ A `deny` binds: with the gateway, the block is enforced, not advised
+- ✅ Demonstrable end to end against a real (sandboxed) last step
+- ✅ `release()` re-checks the policy, so a stale approval cannot execute
+  after the authority changed
+- ✅ Core runtime and ADR-013 untouched; opt-in
+- ⚠️ Binding enforcement requires the integration to route tool calls
+  through the gateway and give the executor sole custody of the credential
+
+**Alternatives:**
+- Make the core runtime execute (rejected: would overturn ADR-013's
+  authorize-only stance for every deployment; the gateway keeps it opt-in)
+
+---
+
+## ADR-022 — Context resolver for judged facts
+
+**Status:** Locked
+
+**Context:** The engine judges on the `entity_context` it is given, which
+in the plain SDK comes from the caller. An agent that omits an
+inconvenient fact (a fraud flag) would be judged on a clean context.
+
+**Decision:** Add a `ContextResolver` interface and a reference
+`DictContextResolver`. When the gateway is given a resolver, it judges on
+the facts the resolver fetches, not on caller-supplied context. A
+production resolver calls the system of record (a fraud service, a
+ledger) behind the same interface; it stays deterministic and LLM-free.
+
+**Consequences:**
+- ✅ The agent can no longer evade a rule by omitting the fact it turns on
+- ✅ Judged facts come from a trusted source, not the caller
+- ⚠️ The resolver must be able to identify the entity from the call's
+  parameters (e.g. an `account_id`)
+
+**Alternatives:**
+- Trust caller-supplied context (rejected: that is the gap reviewers named)
+
+---
+
+## ADR-023 — Receiver-side evidence and reconciliation
+
+**Status:** Locked (reference)
+
+**Context:** A signed decision proves what the runtime decided, not what
+the receiving system did; the runtime never touches that system. A
+runtime vouching for its own side is still self-attestation. Proving the
+outcome, especially a non-event ("nothing happened after a revocation"),
+needs evidence from outside the agent.
+
+**Decision:** Add a reference reconciler (`reconcile`) that joins a
+decision with a `ReceiverRecord` by `correlation_id` and classifies the
+pair as coherent, violation, or unproven. A mismatch (denied but
+effected) is a violation and the most valuable signal; a missing receiver
+record is unproven, never read as success. The `correlation_id` already
+carried on every call (indexed, caller-settable) is the join key.
+
+**Consequences:**
+- ✅ A framework for proving the downstream outcome, not just the decision
+- ✅ Silence is unproven, so absence of effect is never assumed
+- ⚠️ Reference only: the `ReceiverRecord` is a plain structure. A full
+  deployment needs the receiver to sign its record under its own key, so
+  the proof does not rest on the runtime vouching for both sides. That
+  receiver-signing step is future work.
+
+**Alternatives:**
+- Treat the runtime's own log as proof of outcome (rejected: that is the
+  self-attestation gap)
+
+---
+
 ## ADR index
 
 | ID | Title | Status |
@@ -502,6 +667,11 @@ calls.
 | ADR-016 | Mock agent for demo and testing | Locked |
 | ADR-017 | Single key pair per instance | Locked |
 | ADR-018 | No custom agent framework | Locked |
+| ADR-019 | Policy content hash in the signed action record | Locked |
+| ADR-020 | Fail closed when no rule matches | Locked |
+| ADR-021 | Optional enforcement gateway | Locked |
+| ADR-022 | Context resolver for judged facts | Locked |
+| ADR-023 | Receiver-side evidence and reconciliation | Locked (reference) |
 
 **How to amend:** Add a new ADR (e.g., ADR-019) titled
 "Supersedes ADR-XXX — ..." and update this index. Never edit a locked

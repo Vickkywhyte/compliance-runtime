@@ -32,7 +32,8 @@ from compliance_runtime.policy.validators import validate_policy
 from compliance_runtime.storage.models import Disposition
 from compliance_runtime.utils.ids import now_utc
 
-_DEFAULT_DISPOSITION: Disposition = "allow_with_flag"
+# Fail closed when no rule matches (ADR-020): an unrecognised action is denied.
+_DEFAULT_DISPOSITION: Disposition = "deny"
 
 
 def _to_number(value: Any) -> float | None:
@@ -134,6 +135,11 @@ class PolicyEngine:
             key=lambda r: r.priority,
         )
 
+    @property
+    def policy_hash(self) -> str:
+        """SHA-256 content hash of the policy set currently loaded (ADR-019)."""
+        return self._policy_set.content_hash
+
     def _result(
         self,
         disposition: Disposition,
@@ -151,6 +157,7 @@ class PolicyEngine:
             reason=reason,
             evidence=evidence,
             policy_version=self._policy_set.version,
+            policy_hash=self._policy_set.content_hash,
             evaluated_at=now_utc(),
             evaluation_duration_ms=max(
                 0, int((time.perf_counter() - started) * 1000)

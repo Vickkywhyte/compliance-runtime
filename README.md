@@ -5,7 +5,7 @@
 
 ![CI](https://github.com/Vickkywhyte/compliance-runtime/actions/workflows/ci.yml/badge.svg)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
-![tests](https://img.shields.io/badge/tests-369%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-391%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![cost](https://img.shields.io/badge/cost%20to%20run-%240-brightgreen)
 
@@ -230,6 +230,20 @@ explicit about its edges. The limits below are written down, not hidden. The
 fuller treatment lives in [`docs/security.md`](docs/security.md) §5 and
 [`PROJECT_BIBLE.md`](PROJECT_BIBLE.md) §6.
 
+Since v1.0, three things changed (see the CHANGELOG and ADR-019 to ADR-023): the
+signed record now carries the policy content hash (one object replays with no
+join), the no-match default is now fail-closed (`deny`), and an optional
+enforcement gateway makes a `deny` binding when the integration routes tool
+calls through it. The notes below reflect what still holds.
+
+- **The default SDK path authorizes, it does not execute.** Binding enforcement
+  needs the optional gateway (above), and the gateway only binds if the
+  integration routes calls through it and gives the executor sole custody of the
+  credential. Used without the gateway, a `deny` is still advisory.
+- **Downstream proof is reference-only.** The reconciler (ADR-023) joins the
+  decision with a receiver record, but a full deployment needs the receiving
+  system to sign its own record under its own key; that receiver-signing step is
+  future work. The runtime still proves its own side only.
 - **Evaluation scope.** The enforcement targets in the table above (precision
   ≥ 0.90, recall ≥ 0.95, and the rest) are defined against a 200+ entry
   hand-labeled benchmark that is not yet included in the repo. What ships today
@@ -274,7 +288,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 
 make doctor             # verify every module imports
-make test               # run the test suite (369 passing)
+make test               # run the test suite (391 passing)
 make demo-noserve       # run the full demo end-to-end in < 1 second
 make serve-dashboard    # dashboard at http://localhost:8501
 make serve              # FastAPI runtime at http://localhost:8000
@@ -291,6 +305,85 @@ Or run it in Docker:
 ```bash
 make docker-build
 make docker-up          # dashboard on 8501, API on 8000
+```
+
+## See it work
+
+Two self-contained demos run against a temporary database and key directory, so
+they are safe to run from a fresh clone and leave no state behind.
+
+### Held, then approved (human in the loop, end to end)
+
+```bash
+make demo-approval      # scripts/demo_held_then_approved.py
+```
+
+```
+STEP 1  Agent requests a high-stakes refund (EUR 1,200)
+  disposition:          require_approval
+  reason:               Refunds over €500 require compliance sign-off
+  approval request:     01M9AN06S7GZE13BMBNE0JV0XG
+  -> action is HELD. The agent cannot proceed.
+
+STEP 2  Compliance officer jane.doe reviews and approves
+  decision:             approve
+  request state:        approved
+  -> action is APPROVED. The agent may now proceed.
+
+STEP 3  Evidence trail (signed + hash-chained)
+  require_approval:     action 01M9AN06S6Z2  hash 36fb76ade527...
+  chain integrity:      True
+  signatures valid:     True
+
+PASS: held, approved, and the evidence chain verifies offline.
+```
+
+### Before and after (the rogue refund, with and without the runtime)
+
+```bash
+make demo-before-after  # scripts/demo_before_after.py
+```
+
+```
+WITHOUT the runtime (agent calls the refund API directly)
+  outcome:              refunded, no record of who authorized it
+  net loss:             EUR 1,200
+
+WITH the runtime (same call, evaluated before execution)
+  disposition:          deny
+  matched rule:         fraud_flagged_account
+  the payment API is never called
+  signed record:        deny (hash 5f5408cbb2a5..., verifies=True)
+  net loss:             EUR 0
+
+PASS: the safeguard prevented EUR 1,200 in loss and left a verifiable record.
+```
+
+### Binding enforcement (optional)
+
+By default the runtime **authorizes**: it returns a verdict and the integration
+is trusted to obey it. The optional `EnforcementGateway`
+(`compliance_runtime.enforcement`) makes the verdict **binding**. The agent is
+handed the gateway, not the tool, so a denied or un-approved action never
+reaches the executor. The demo uses a sandboxed executor whose ledger is the
+proof: a denied call never appears in it.
+
+```bash
+make demo-enforced      # scripts/demo_enforced.py
+```
+
+```
+A  Fraud-flagged refund (should be denied)
+   outcome=blocked  executed=False  sandbox_calls=0
+
+B  Small refund (should be allowed and executed)
+   outcome=executed executed=True   sandbox_calls=1
+
+C  Large refund (held, approved, then released)
+   invoke:  outcome=held      sandbox_calls=1
+   release: outcome=executed  executed=True  sandbox_calls=2
+
+PASS: the deny never reached the tool; only approved calls ran.
 ```
 
 ## Project layout

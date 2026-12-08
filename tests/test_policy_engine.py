@@ -72,7 +72,7 @@ def test_no_matching_rule_returns_default() -> None:
     engine = PolicyEngine(_DEMO)
     result = engine.evaluate(_call(action="unknown_action"))
     assert result.matched_rule_id is None
-    assert result.disposition == "allow_with_flag"
+    assert result.disposition == "deny"
 
 
 def test_fraud_flagged_account_denies() -> None:
@@ -131,7 +131,7 @@ def test_missing_field_is_false_not_error() -> None:
     result = engine.evaluate(call)
     # Neither refund rule matches (amount missing); default applies.
     assert result.matched_rule_id is None
-    assert result.disposition == "allow_with_flag"
+    assert result.disposition == "deny"
 
 
 def test_string_number_coercion() -> None:

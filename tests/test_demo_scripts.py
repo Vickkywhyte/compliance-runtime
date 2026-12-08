@@ -30,3 +30,8 @@ def test_held_then_approved_demo_exits_zero() -> None:
 def test_before_after_demo_exits_zero() -> None:
     module = _load("demo_before_after.py")
     assert module.main() == 0
+
+
+def test_enforced_demo_exits_zero() -> None:
+    module = _load("demo_enforced.py")
+    assert module.main() == 0

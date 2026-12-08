@@ -83,6 +83,9 @@ demo-approval: ## Held-then-approved demo (human-in-the-loop, end to end)
 demo-before-after: ## Same rogue refund, with and without the runtime
 	$(PYTHON) scripts/demo_before_after.py 2>&1 | grep -v '^{'
 
+demo-enforced: ## Enforcement gateway: a deny never reaches the (sandboxed) tool
+	$(PYTHON) scripts/demo_enforced.py 2>&1 | grep -v '^{'
+
 dossier-selftest: ## Phase 9 dossier self-test
 	$(PYTHON) scripts/09_dossier_selftest.py
 

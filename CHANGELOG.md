@@ -56,6 +56,21 @@ the decision path, and the core runtime stays authorize-only (ADR-013).
   `AppConfig` default, and the engine. A new or mislabelled tool is stopped,
   not flagged-through. Rules may still choose `allow_with_flag` explicitly.
   Documented in docs/security.md and ADR-020.
+- **Enforcement evolution (ADR-021/022/023), additive and opt-in:** new
+  `compliance_runtime.enforcement` package. The core runtime still only
+  authorizes (ADR-013) and no LLM is added.
+  - `EnforcementGateway` + `SandboxedExecutor` (ADR-021): the gateway is the
+    single path to the tool, so a denied or un-approved action never reaches
+    the executor. `release()` re-checks the policy hash since the grant, so a
+    stale approval cannot execute after the authority changed. Demo:
+    `scripts/demo_enforced.py` (`make demo-enforced`).
+  - `ContextResolver` / `DictContextResolver` (ADR-022): the gateway can judge
+    on facts fetched from a trusted source instead of caller-supplied context.
+  - `reconcile` + `ReceiverRecord` (ADR-023, reference): joins a decision with
+    the receiver's record by correlation_id and classifies coherent / violation
+    / unproven (silence is unproven, never success).
+  - Tests: `tests/test_enforcement_gateway.py`, `tests/test_reconcile.py`.
+    Added `RuntimePipeline.current_policy_hash` and `PolicyEngine.policy_hash`.
 
 ## Phase 11 — Documentation + launch
 **2026-10-16 — Completed**

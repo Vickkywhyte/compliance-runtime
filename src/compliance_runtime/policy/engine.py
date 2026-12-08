@@ -135,6 +135,11 @@ class PolicyEngine:
             key=lambda r: r.priority,
         )
 
+    @property
+    def policy_hash(self) -> str:
+        """SHA-256 content hash of the policy set currently loaded (ADR-019)."""
+        return self._policy_set.content_hash
+
     def _result(
         self,
         disposition: Disposition,

@@ -547,6 +547,104 @@ explicitly; only the fallback for an unrecognised action changed.
 
 ---
 
+## ADR-021 — Optional enforcement gateway
+
+**Status:** Locked
+
+**Context:** The core runtime only authorizes (ADR-013): it returns a
+verdict and trusts the agent to obey it. If the agent can reach the tool
+another way, a `deny` is advisory. Challenge reviewers (and the
+organizer's "checks outside the agent" / "last step simulated" lessons)
+pressed for the runtime to be the chokepoint that actually binds the
+decision.
+
+**Decision:** Add an optional `EnforcementGateway`
+(`src/compliance_runtime/enforcement/`) that composes the authorize-only
+runtime with an `Executor`. The agent is handed the gateway, not the
+tool, so the only route to the executor is through a runtime decision: a
+denied or un-approved action never reaches it. A `SandboxedExecutor`
+records each executed call so a demo or test can prove the block held
+(the ledger stays empty for a denied action). `release()` executes a held
+action after approval only if the policy set is unchanged since the grant
+(re-binding to the policy hash from ADR-019), closing the
+revoke-between-approval-and-release gap.
+
+This is additive. The core runtime is unchanged and still only
+authorizes; the gateway is a separate, optional layer. Nothing in it
+calls an LLM, so ADR-013 holds. It is not an agent framework (ADR-018):
+it is a single tool chokepoint.
+
+**Consequences:**
+- ✅ A `deny` binds: with the gateway, the block is enforced, not advised
+- ✅ Demonstrable end to end against a real (sandboxed) last step
+- ✅ `release()` re-checks the policy, so a stale approval cannot execute
+  after the authority changed
+- ✅ Core runtime and ADR-013 untouched; opt-in
+- ⚠️ Binding enforcement requires the integration to route tool calls
+  through the gateway and give the executor sole custody of the credential
+
+**Alternatives:**
+- Make the core runtime execute (rejected: would overturn ADR-013's
+  authorize-only stance for every deployment; the gateway keeps it opt-in)
+
+---
+
+## ADR-022 — Context resolver for judged facts
+
+**Status:** Locked
+
+**Context:** The engine judges on the `entity_context` it is given, which
+in the plain SDK comes from the caller. An agent that omits an
+inconvenient fact (a fraud flag) would be judged on a clean context.
+
+**Decision:** Add a `ContextResolver` interface and a reference
+`DictContextResolver`. When the gateway is given a resolver, it judges on
+the facts the resolver fetches, not on caller-supplied context. A
+production resolver calls the system of record (a fraud service, a
+ledger) behind the same interface; it stays deterministic and LLM-free.
+
+**Consequences:**
+- ✅ The agent can no longer evade a rule by omitting the fact it turns on
+- ✅ Judged facts come from a trusted source, not the caller
+- ⚠️ The resolver must be able to identify the entity from the call's
+  parameters (e.g. an `account_id`)
+
+**Alternatives:**
+- Trust caller-supplied context (rejected: that is the gap reviewers named)
+
+---
+
+## ADR-023 — Receiver-side evidence and reconciliation
+
+**Status:** Locked (reference)
+
+**Context:** A signed decision proves what the runtime decided, not what
+the receiving system did; the runtime never touches that system. A
+runtime vouching for its own side is still self-attestation. Proving the
+outcome, especially a non-event ("nothing happened after a revocation"),
+needs evidence from outside the agent.
+
+**Decision:** Add a reference reconciler (`reconcile`) that joins a
+decision with a `ReceiverRecord` by `correlation_id` and classifies the
+pair as coherent, violation, or unproven. A mismatch (denied but
+effected) is a violation and the most valuable signal; a missing receiver
+record is unproven, never read as success. The `correlation_id` already
+carried on every call (indexed, caller-settable) is the join key.
+
+**Consequences:**
+- ✅ A framework for proving the downstream outcome, not just the decision
+- ✅ Silence is unproven, so absence of effect is never assumed
+- ⚠️ Reference only: the `ReceiverRecord` is a plain structure. A full
+  deployment needs the receiver to sign its record under its own key, so
+  the proof does not rest on the runtime vouching for both sides. That
+  receiver-signing step is future work.
+
+**Alternatives:**
+- Treat the runtime's own log as proof of outcome (rejected: that is the
+  self-attestation gap)
+
+---
+
 ## ADR index
 
 | ID | Title | Status |
@@ -571,6 +669,9 @@ explicitly; only the fallback for an unrecognised action changed.
 | ADR-018 | No custom agent framework | Locked |
 | ADR-019 | Policy content hash in the signed action record | Locked |
 | ADR-020 | Fail closed when no rule matches | Locked |
+| ADR-021 | Optional enforcement gateway | Locked |
+| ADR-022 | Context resolver for judged facts | Locked |
+| ADR-023 | Receiver-side evidence and reconciliation | Locked (reference) |
 
 **How to amend:** Add a new ADR (e.g., ADR-019) titled
 "Supersedes ADR-XXX — ..." and update this index. Never edit a locked

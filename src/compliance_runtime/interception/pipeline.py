@@ -153,6 +153,11 @@ class RuntimePipeline:
         """Return one action record, or None."""
         return self._action_records.get_by_id(action_id)
 
+    @property
+    def current_policy_hash(self) -> str:
+        """SHA-256 content hash of the policy set in force now (ADR-019)."""
+        return self._engine.policy_hash
+
     def all_action_records(self) -> list[ActionRecord]:
         """Return every action record in chain (insertion) order."""
         return self._action_records.list_all()

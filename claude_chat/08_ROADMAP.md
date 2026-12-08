@@ -584,3 +584,46 @@ unchecked without a documented exception.**
 - [ ] README complete with real numbers
 - [ ] `PROJECT_BIBLE.md` written
 - [ ] Repo pushed to GitHub
+
+## Extension path
+
+### v1.1.0 — Challenge hardening (shipped 2026-12-08)
+
+Done in response to the Drawerrr organizer feedback and the LinkedIn
+review. Core design unchanged (no LLM in the decision path; the core
+runtime stays authorize-only).
+
+- ADR-019 — policy content hash folded into the signed action record
+- ADR-020 — fail closed by default when no rule matches
+- ADR-021 — optional `EnforcementGateway` + sandboxed executor (a `deny`
+  binds; the agent reaches the tool only through a runtime decision)
+- ADR-022 — `ContextResolver` (judge on fetched facts, not caller context)
+- ADR-023 — receiver-side reconciliation (reference)
+- Proof: held-then-approved, before/after, and enforced demos; attack-case
+  tests (replayed approval, edited arguments)
+
+### Deferred follow-ups (tracked here; open issues when convenient)
+
+1. **Wire the gateway into the deployment path.** The HTTP server and the
+   OpenAI adapter still expose the authorize-only path by default. Offer an
+   opt-in enforcing mode that routes through `EnforcementGateway`.
+2. **Receiver-signed records + real reconciliation (ADR-023's missing
+   half).** The reconciler is a pure function over a plain `ReceiverRecord`.
+   A real deployment needs the receiver to sign its record under its own
+   key so the proof does not rest on the runtime vouching for both sides.
+3. **Context resolver backends.** Only `DictContextResolver` ships. Add real
+   backends (a fraud service, a ledger) behind the same interface.
+4. **Version-aware verifier for ADR-019.** Folding `policy_hash` into the
+   signed payload changed the hashed field set. Records written before v1.1
+   verify only under the old set. Add a `runtime_version`-aware verifier if
+   any pre-v1.1 chain must remain verifiable (none exists today).
+5. **Extend `07_SECURITY_MODEL.md`** with the enforcement-layer components
+   and their controls (gateway bypass, executor custody, `release()`
+   re-check).
+6. **Lint debt.** A few pre-existing `ruff` findings in older scripts; add
+   `ruff` to CI and clear them.
+
+### v2 (unchanged from original scope)
+
+Multi-tenancy, authentication, SCITT-style external attestation, and an
+LLM-based (out-of-path, non-blocking) injection detector.

@@ -79,7 +79,7 @@ All with bootstrap confidence intervals. All measured against a
 6. `03_ARCHITECTURE.md` — component design
 
 ### Tier 2 — Specifications
-7. `04_TECH_DECISIONS.md` — 18 locked ADRs
+7. `04_TECH_DECISIONS.md` — 23 locked ADRs
 8. `05_DATA_SPEC.md` — every schema
 9. `06_EVAL_SPEC.md` — every metric
 10. `07_SECURITY_MODEL.md` — threat model + 46 controls
@@ -93,7 +93,9 @@ All with bootstrap confidence intervals. All measured against a
 
 ## Current status
 
-**Project status: 🟢 COMPLETE — all 11 phases shipped**
+**Project status: 🟢 COMPLETE — all 11 phases shipped; v1.1.0 challenge
+hardening merged (ADR-019 to ADR-023). See the CHANGELOG and
+`08_ROADMAP.md` §"Extension path".**
 
 | Phase | Status | Notes |
 |---|---|---|

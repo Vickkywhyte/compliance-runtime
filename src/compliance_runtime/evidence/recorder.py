@@ -70,6 +70,7 @@ class EvidenceRecorder:
             "session_id": call.session_id,
             "action": call.action,
             "parameters_hash": parameters_hash,
+            "policy_hash": getattr(evaluation, "policy_hash", "") or "",
             "timestamp": now_utc(),
             "signing_key_id": key_id,
             "runtime_version": RUNTIME_VERSION,

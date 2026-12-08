@@ -44,6 +44,13 @@ the decision path, and the core runtime stays authorize-only (ADR-013).
   approval cannot be resurrected (auto-denies, cannot be decided after
   TTL), and edited arguments break the parameters_hash binding so an edit
   after the decision cannot pass as the authorized arguments.
+- **Policy hash in the signed record (ADR-019):** `ActionRecord` now carries
+  `policy_hash`, the full SHA-256 content hash of the policy set, inside the
+  hashed and Ed25519-signed payload. One record proves both the decision and
+  the exact policy it was decided under, with no join to replay it. Added via
+  migration `002_policy_hash.sql`; the offline verifier covers it unchanged.
+  Specs updated (05_DATA_SPEC, ADR-019). New tests in
+  `tests/test_policy_hash_binding.py`.
 
 ## Phase 11 — Documentation + launch
 **2026-10-16 — Completed**

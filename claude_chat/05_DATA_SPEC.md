@@ -113,6 +113,7 @@ class ActionRecord(BaseModel):
     session_id: str
     action: str
     parameters_hash: str                # sha256 of parameters (not raw; may contain PII)
+    policy_hash: str                    # sha256 content hash of the policy set (ADR-019)
     timestamp: datetime
 
     previous_hash: str                  # hash of previous record (or GENESIS)
@@ -403,6 +404,7 @@ CREATE TABLE action_records (
     session_id TEXT NOT NULL,
     action TEXT NOT NULL,
     parameters_hash TEXT NOT NULL,
+    policy_hash TEXT NOT NULL DEFAULT '',   -- ADR-019 (migration 002)
     timestamp TEXT NOT NULL,
     previous_hash TEXT NOT NULL,
     current_hash TEXT NOT NULL,

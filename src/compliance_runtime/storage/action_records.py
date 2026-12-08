@@ -50,10 +50,10 @@ class ActionRecordRepository:
                 """
                 INSERT INTO action_records (
                     action_id, call_id, evaluation_id, disposition, agent_id,
-                    session_id, action, parameters_hash, timestamp,
+                    session_id, action, parameters_hash, policy_hash, timestamp,
                     previous_hash, current_hash, signature, signing_key_id,
                     runtime_version
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     record.action_id,
@@ -64,6 +64,7 @@ class ActionRecordRepository:
                     record.session_id,
                     record.action,
                     record.parameters_hash,
+                    record.policy_hash,
                     record.timestamp.isoformat(),
                     record.previous_hash,
                     record.current_hash,

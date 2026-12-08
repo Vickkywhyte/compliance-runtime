@@ -480,6 +480,43 @@ calls.
 
 ---
 
+## ADR-019 — Policy content hash in the signed action record
+
+**Status:** Locked
+
+**Context:** Through ADR-004 the signed action record bound the policy
+only by reference: it stored `evaluation_id`, and the policy version and
+hash lived on the linked `policy_evaluations` row. Replaying a decision
+therefore needed a join, and that row is not itself in the signed
+payload. Technical reviewers of the challenge submission pressed on this:
+one self-contained signed object that proves both the decision and the
+policy it was decided under is stronger than a signed reference into a
+separate table.
+
+**Decision:** Add `policy_hash` — the full SHA-256 content hash of the
+policy set (`PolicySet.content_hash`) — to `ActionRecord`, inside the
+hashed and Ed25519-signed payload. The engine carries it on
+`EvaluationResult`, and the recorder always populates it. Added to the
+schema by migration `002_policy_hash.sql`.
+
+**Consequences:**
+- ✅ One record proves the decision and the exact policy, no join to replay
+- ✅ The offline verifier covers `policy_hash` with no code change
+  (it hashes `model_dump()` minus the chain fields)
+- ✅ Deterministic and LLM-free: does not touch ADR-013
+- ✅ Does not change the authorize-only stance of the core runtime
+- ⚠️ The hashed payload changed: a chain written before this version
+  verifies under the old field set only. `runtime_version`, already on
+  every record, distinguishes pre- and post-019 records.
+
+**Alternatives:**
+- Keep the by-reference binding (rejected: needs a join; weaker as a
+  single-object proof)
+- Rely on the 8-char hash prefix already embedded in `policy_version`
+  (rejected: not the full digest, and not an explicit, verifiable field)
+
+---
+
 ## ADR index
 
 | ID | Title | Status |
@@ -502,6 +539,7 @@ calls.
 | ADR-016 | Mock agent for demo and testing | Locked |
 | ADR-017 | Single key pair per instance | Locked |
 | ADR-018 | No custom agent framework | Locked |
+| ADR-019 | Policy content hash in the signed action record | Locked |
 
 **How to amend:** Add a new ADR (e.g., ADR-019) titled
 "Supersedes ADR-XXX — ..." and update this index. Never edit a locked

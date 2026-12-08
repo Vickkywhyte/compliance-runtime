@@ -151,6 +151,7 @@ class PolicyEngine:
             reason=reason,
             evidence=evidence,
             policy_version=self._policy_set.version,
+            policy_hash=self._policy_set.content_hash,
             evaluated_at=now_utc(),
             evaluation_duration_ms=max(
                 0, int((time.perf_counter() - started) * 1000)

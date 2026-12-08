@@ -1,0 +1,11 @@
+-- Migration 002: fold the policy content hash into the signed action record.
+--
+-- Adds policy_hash to action_records so one record proves both the decision
+-- and the exact policy it was decided under, with no join to policy_evaluations
+-- needed to replay it (ADR-019). From this version on, policy_hash is part of
+-- the hashed, signed payload.
+--
+-- ADD COLUMN is DDL, so the append-only UPDATE/DELETE triggers do not block it.
+-- Any rows written before this migration get '' and belong to a pre-019 chain;
+-- the runtime_version already recorded on each record distinguishes them.
+ALTER TABLE action_records ADD COLUMN policy_hash TEXT NOT NULL DEFAULT '';

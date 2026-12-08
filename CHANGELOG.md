@@ -71,6 +71,9 @@ the decision path, and the core runtime stays authorize-only (ADR-013).
     / unproven (silence is unproven, never success).
   - Tests: `tests/test_enforcement_gateway.py`, `tests/test_reconcile.py`.
     Added `RuntimePipeline.current_policy_hash` and `PolicyEngine.policy_hash`.
+- **Security:** bumped the transitive pin `opentelemetry-api` 1.45.1 → 1.45.2
+  in `requirements.lock` to clear CVE-2026-126360 (flagged by `pip-audit` in
+  CI). Targeted single-version bump; no other pins changed.
 
 ## Phase 11 — Documentation + launch
 **2026-10-16 — Completed**

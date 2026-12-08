@@ -51,6 +51,11 @@ the decision path, and the core runtime stays authorize-only (ADR-013).
   migration `002_policy_hash.sql`; the offline verifier covers it unchanged.
   Specs updated (05_DATA_SPEC, ADR-019). New tests in
   `tests/test_policy_hash_binding.py`.
+- **Fail closed by default (ADR-020):** the no-match default disposition is
+  now `deny` instead of `allow_with_flag`, in `configs/runtime.yaml`, the
+  `AppConfig` default, and the engine. A new or mislabelled tool is stopped,
+  not flagged-through. Rules may still choose `allow_with_flag` explicitly.
+  Documented in docs/security.md and ADR-020.
 
 ## Phase 11 — Documentation + launch
 **2026-10-16 — Completed**

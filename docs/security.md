@@ -112,6 +112,7 @@ Each threat is verified by a dedicated test file in `tests/security/`:
 | Export safety (T-08) | `test_export_safety.py` | PII exclusion from dossier |
 | Dependency safety (T-10) | `test_dependency_pinning.py` + `pip-audit` in CI | Lockfile coverage |
 | Log injection (T-12) | `test_log_injection.py` | Newline-in-parameter single-entry test |
+| Attack cases (T-13) | `test_attack_cases.py` | Replayed approval, expired-approval replay, edited arguments |
 
 Run the full security suite:
 
@@ -119,7 +120,19 @@ Run the full security suite:
 pytest tests/security/ -v
 ```
 
-All 9 security test files pass on every PR (CI-enforced).
+All 10 security test files pass on every PR (CI-enforced).
+
+### Hardening since v1.0
+
+- **Policy hash in the signed record (ADR-019).** Each action record now
+  carries the full SHA-256 content hash of the policy set inside the signed
+  payload, so one record proves the decision and the exact policy, with no
+  join to replay it. The runtime still attests to its own side only;
+  independent proof of the downstream effect still requires the receiving
+  system to emit its own evidence.
+- **Fail closed by default (ADR-020).** An action with no matching rule is
+  now denied rather than allowed-with-flag, so a new or mislabelled tool is
+  stopped instead of slipping through.
 
 ## 8. Full model
 

@@ -32,7 +32,8 @@ from compliance_runtime.policy.validators import validate_policy
 from compliance_runtime.storage.models import Disposition
 from compliance_runtime.utils.ids import now_utc
 
-_DEFAULT_DISPOSITION: Disposition = "allow_with_flag"
+# Fail closed when no rule matches (ADR-020): an unrecognised action is denied.
+_DEFAULT_DISPOSITION: Disposition = "deny"
 
 
 def _to_number(value: Any) -> float | None:

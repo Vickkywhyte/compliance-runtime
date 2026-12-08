@@ -5,7 +5,9 @@
 
 runtime:
   version: "0.1.0"
-  default_disposition: "allow_with_flag"   # used when no rule matches
+  default_disposition: "deny"   # fail closed: an unrecognised action is stopped,
+                                # not allowed-with-flag (ADR-020). Known actions
+                                # still match their explicit rules.
   evidence_store_path: "data/runtime.db"
   keys_dir: "~/.compliance-runtime/keys"
   log_level: "INFO"

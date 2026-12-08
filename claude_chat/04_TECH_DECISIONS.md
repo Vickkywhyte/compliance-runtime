@@ -517,6 +517,36 @@ schema by migration `002_policy_hash.sql`.
 
 ---
 
+## ADR-020 — Fail closed when no rule matches
+
+**Status:** Locked
+
+**Context:** The no-match default was `allow_with_flag`, so an action
+with no matching rule was allowed and merely tagged. Challenge reviewers
+and the organizer's "closed by default" lesson both flagged this: a new,
+renamed, or mislabelled tool should be stopped, not let through with a
+flag, especially for money. This does not revisit ADR-006 (the four
+dispositions are unchanged); it changes which one is the default.
+
+**Decision:** The no-match default is now `deny` (fail closed), set in
+`configs/runtime.yaml`, the `AppConfig` model default, and the engine's
+`_DEFAULT_DISPOSITION`. Rules may still choose `allow_with_flag`
+explicitly; only the fallback for an unrecognised action changed.
+
+**Consequences:**
+- ✅ An unrecognised or mislabelled action is stopped, not flagged-through
+- ✅ Safer posture for financial actions out of the box
+- ✅ Known actions are unaffected (they match their explicit rules)
+- ⚠️ Operators who want permissive behavior must now add an explicit
+  catch-all `allow`/`allow_with_flag` rule, which is intentional
+
+**Alternatives:**
+- `require_approval` as the default (rejected: an unknown action has no
+  assignee role/severity/TTL to route an approval; `deny` is the clean
+  fail-closed outcome. Known high-stakes actions already hold via rules.)
+
+---
+
 ## ADR index
 
 | ID | Title | Status |
@@ -540,6 +570,7 @@ schema by migration `002_policy_hash.sql`.
 | ADR-017 | Single key pair per instance | Locked |
 | ADR-018 | No custom agent framework | Locked |
 | ADR-019 | Policy content hash in the signed action record | Locked |
+| ADR-020 | Fail closed when no rule matches | Locked |
 
 **How to amend:** Add a new ADR (e.g., ADR-019) titled
 "Supersedes ADR-XXX — ..." and update this index. Never edit a locked

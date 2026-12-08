@@ -32,7 +32,7 @@ def test_config_defaults() -> None:
             "evidence": {},
         }
     )
-    assert cfg.runtime.default_disposition == "allow_with_flag"
+    assert cfg.runtime.default_disposition == "deny"
     assert cfg.http.host == "0.0.0.0"
     assert cfg.approvals.max_pending_per_role == 500
 

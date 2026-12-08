@@ -22,12 +22,13 @@ Newest-first order.
   documented in docs/security.md. Project does not publish
   packages or build sdists.
 
-## Challenge hardening (post-v1.0.0)
-**2026-12-08 — In progress**
+## v1.1.0 — Challenge hardening
+**2026-12-08 — Released (merged to main, CI green)**
 
 Improvements in response to Drawerrr challenge-organizer feedback and
 detailed technical review on LinkedIn. Core design unchanged: no LLM in
 the decision path, and the core runtime stays authorize-only (ADR-013).
+Added ADR-019 through ADR-023 (23 ADRs total).
 
 - **Provenance:** tagged `challenge-submission-2026-11-15` (the state
   filed by the deadline) and `v1.0.0` (reviewed baseline), so future
